@@ -30,8 +30,14 @@ def build_ics_for_user(db: Session, user: User) -> str:
         "X-WR-TIMEZONE:Asia/Ho_Chi_Minh",
     ]
     if user.role == "GIANG_VIEN" and user.lecturer:
-        assignments = db.query(TeachingAssignment).filter(TeachingAssignment.lecturer_id == user.lecturer.id, TeachingAssignment.status != "CANCELLED").all()
-        tasks = db.query(OtherTask).filter(OtherTask.lecturer_id == user.lecturer.id, OtherTask.status != "APPROVED").all()
+        assignments = db.query(TeachingAssignment).filter(
+            TeachingAssignment.lecturer_id == user.lecturer.id,
+            TeachingAssignment.status != "CANCELLED",
+        ).all()
+        tasks = db.query(OtherTask).filter(
+            OtherTask.lecturer_id == user.lecturer.id,
+            OtherTask.status != "APPROVED",
+        ).all()
     else:
         assignments = db.query(TeachingAssignment).filter(TeachingAssignment.status != "CANCELLED").all()
         tasks = db.query(OtherTask).filter(OtherTask.status != "APPROVED").all()
@@ -40,7 +46,7 @@ def build_ics_for_user(db: Session, user: User) -> str:
     for a in assignments:
         event_date = a.start_date or _next_weekday(base_today, a.day_of_week)
         dt_start = datetime.combine(event_date, PERIOD_START_MAP.get(a.start_period, time(7, 30)))
-        dt_end = datetime.combine(event_date, PERIOD_START_MAP.get(a.end_period, time(10, 20))) + timedelta(minutes=45)
+        dt_end = datetime.combine(event_date, PERIOD_START_MAP.get(a.end_period, time(10, 50))) + timedelta(minutes=45)
         summary = f"Giang day: {a.course.name} ({a.class_code})"
         desc = f"Giang vien: {a.lecturer.user.full_name}\nHoc ky: {a.semester}\nSo gio: {a.hours}"
         lines += [
@@ -60,6 +66,7 @@ def build_ics_for_user(db: Session, user: User) -> str:
             continue
         d_str = t.deadline.strftime("%Y%m%d")
         d_next = (t.deadline + timedelta(days=1)).strftime("%Y%m%d")
+        task_desc = f"Loai: {t.category}\nTrang thai: {t.status}\nGio quy doi: {t.converted_hours}"
         lines += [
             "BEGIN:VEVENT",
             f"UID:task-{t.id}@nhom1-workload",
@@ -67,7 +74,7 @@ def build_ics_for_user(db: Session, user: User) -> str:
             f"DTSTART;VALUE=DATE:{d_str}",
             f"DTEND;VALUE=DATE:{d_next}",
             f"SUMMARY:{_escape_ics('[Han nhiem vu] ' + t.title)}",
-            f"DESCRIPTION:{_escape_ics(f'Loai: {t.category}\nTrang thai: {t.status}\nGio quy doi: {t.converted_hours}')}",
+            f"DESCRIPTION:{_escape_ics(task_desc)}",
             "STATUS:CONFIRMED",
             "END:VEVENT",
         ]
