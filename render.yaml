@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: nhom1-lecturer-workload
+    runtime: python
+    rootDir: .
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: AUTH_ALLOW_HEADER_FALLBACK
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nhom1-workload-db
+          property: connectionString
+
+databases:
+  - name: nhom1-workload-db
+    plan: free

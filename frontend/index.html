@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý Phân công & Khối lượng Giảng viên (v5.6)</title>
+  <style>
+    :root {
+      --gov-green-dark: #0f4c24;
+      --gov-green: #1e6b34;
+      --gov-green-light: #e8f3eb;
+      --gov-gold: #d4a017;
+      --gov-bg: #f3f6f4;
+      --gov-border: #d6e0d8;
+      --gov-text: #1b2820;
+      --gov-muted: #5b6d62;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--gov-bg);
+      color: var(--gov-text);
+      margin: 0;
+      padding: 0;
+    }
+    /* Login Screen (Inspired by image_0f295a.png) */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 36px 8vw;
+      background:
+        radial-gradient(circle at 28% 50%, rgba(255,255,255,0.08) 0%, rgba(15,76,36,0.35) 38%, rgba(10,56,26,0.72) 100%),
+        repeating-radial-gradient(circle at 28% 50%, rgba(255,255,255,0.04) 0 2px, transparent 2px 18px),
+        linear-gradient(135deg, #1b6b33 0%, #114b22 55%, #0b3518 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    #loginScreen::before {
+      content: "";
+      position: absolute;
+      left: 28%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      border: 14px solid rgba(212, 160, 23, 0.22);
+      box-shadow: inset 0 0 0 38px rgba(255, 255, 255, 0.05), 0 0 0 90px rgba(255, 255, 255, 0.03);
+      pointer-events: none;
+    }
+    .login-card {
+      position: relative;
+      z-index: 2;
+      width: 390px;
+      max-width: 100%;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 34px 30px 28px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      border-top: 4px solid var(--gov-gold);
+    }
+    .login-emblem {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #c81e1e 0 42%, var(--gov-gold) 44% 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff3a1;
+      font-weight: 800;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .login-title {
+      text-align: center;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--gov-green-dark);
+      margin: 0 0 6px;
+      letter-spacing: 0.3px;
+    }
+    .login-sub {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--gov-muted);
+      margin-bottom: 20px;
+    }
+    .login-field {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .login-field input {
+      width: 100%;
+      padding: 11px 12px 11px 38px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+    }
+    .login-field input:focus {
+      border-color: var(--gov-green);
+      box-shadow: 0 0 0 2px rgba(30, 107, 52, 0.14);
+    }
+    .login-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .login-btn {
+      width: 100%;
+      padding: 11px;
+      background: #3f7d20;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .login-btn:hover { background: #2f6316; }
+
+    /* App Shell (Inspired by image_0f293f.png) */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .sidebar {
+      width: 245px;
+      flex-shrink: 0;
+      background:
+        linear-gradient(180deg, rgba(16, 78, 35, 0.96) 0%, rgba(12, 56, 25, 0.98) 100%);
+      color: #ecfdf5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid rgba(255,255,255,0.12);
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: rgba(0,0,0,0.16);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #c81e1e 0 42%, var(--gov-gold) 44% 100%);
+      color: #fff3a1;
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-text b { display: block; font-size: 14px; letter-spacing: 0.4px; color: #fff; }
+    .brand-text span { font-size: 11px; color: #fde68a; }
+    .nav-list { padding: 10px 0; flex: 1; overflow-y: auto; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: #e2f1e7;
+      border: none;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); }
+    .nav-item.active {
+      background: rgba(255,255,255,0.16);
+      color: #ffffff;
+      font-weight: 600;
+      border-left-color: var(--gov-gold);
+    }
+    .sidebar-footer {
+      padding: 12px 14px;
+      font-size: 11.5px;
+      color: #bbf7d0;
+      background: rgba(0,0,0,0.22);
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      height: 50px;
+      background: var(--gov-green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .breadcrumb { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .topbar-btn {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .topbar-btn:hover { background: rgba(255,255,255,0.26); }
+
+    .workspace { padding: 14px 18px 28px; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--gov-border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    h2 { margin: 0 0 10px; font-size: 16px; color: var(--gov-green-dark); }
+    h3 { margin: 0 0 8px; font-size: 14.5px; color: var(--gov-text); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    input, select {
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    button.act {
+      background: var(--gov-green);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.act:hover { background: var(--gov-green-dark); }
+    button.sec { background: #475569; color: #fff; border: none; padding: 7px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+    button.ok { background: #15803d; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; font-size: 12.5px; cursor: pointer; }
+    button.bad { background: #b91c1c; color: #fff; border: none; padding: 6px 10px; border-radius: 4px; font-size: 12.5px; cursor: pointer; }
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 2px solid var(--gov-border); margin-bottom: 12px; }
+    .sub-tab {
+      background: transparent;
+      color: var(--gov-muted);
+      border: none;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+    .sub-tab.active {
+      color: var(--gov-green-dark);
+      border-bottom-color: var(--gov-green);
+      background: var(--gov-green-light);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+    .stat {
+      background: var(--gov-green-light);
+      border: 1px solid #b7d5bf;
+      border-left: 4px solid var(--gov-green);
+      border-radius: 4px;
+      padding: 11px 12px;
+    }
+    .stat b { font-size: 22px; color: var(--gov-green-dark); display: block; margin-top: 3px; }
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 12px; }
+    .prog-wrap { width: 100%; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .prog-bar { height: 100%; }
+    .band-GREEN { background: #16a34a; }
+    .band-YELLOW { background: #eab308; }
+    .band-RED { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 7px; text-align: left; vertical-align: middle; }
+    th { background: #f3f7f4; color: var(--gov-green-dark); font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; background: #e2e8f0; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fee2e2; color: #991b1b; }
+    .small { font-size: 12.5px; color: var(--gov-muted); word-break: break-all; }
+    .hidden { display: none !important; }
+    .warn { background: #fef3c7; border: 1px solid #f59e0b; }
+    .status-ok { color: #15803d; font-weight: 600; }
+    .status-err { color: #b91c1c; font-weight: 600; }
+
+    .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+    }
+    .login-emblem {
+      background: #ffffff !important;
+      padding: 4px;
+      border: 2px solid var(--gov-gold);
+    }
+    .brand-badge {
+      background: #ffffff !important;
+      padding: 2px;
+      border: 2px solid var(--gov-gold);
+    }
+    .topbar-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: #fff;
+      padding: 2px;
+    }
+
+  
+    .tt-grid { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    .tt-grid th, .tt-grid td { border: 1px solid #cbd5e1; padding: 6px; vertical-align: top; min-width: 120px; }
+    .tt-grid th { background: var(--gov-green-light); color: var(--gov-green-dark); text-align: center; }
+    .tt-session { background: #f3f7f4; font-weight: 700; color: var(--gov-green-dark); width: 90px; min-width: 90px !important; text-align: center; }
+    .tt-slot { background: #ffffff; border-left: 3px solid var(--gov-green); border-radius: 4px; padding: 5px 6px; margin-bottom: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .tt-slot.warn-slot { border-left-color: #dc2626; background: #fef2f2; }
+    .tt-slot b { display: block; color: var(--gov-green-dark); font-size: 12px; }
+    .tt-slot span { display: block; color: #334155; font-size: 11.5px; }
+
+  </style>
+</head>
+<body>
+  <!-- Màn hình đăng nhập (theo mẫu image_0f295a.png) -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-emblem"><img src="/assets/cand_logo.png" alt="Logo CAND" class="logo-img" /></div>
+      <h1 class="login-title">HỆ THỐNG PHÂN CÔNG & KHỐI LƯỢNG GV</h1>
+      <div class="login-sub">Phiên bản v5.6 • Nhóm 1 Kỹ thuật lập trình</div>
+      <div class="login-field">
+        <span class="login-icon">👤</span>
+        <input id="loginUser" value="phongdaotao" placeholder="Tên đăng nhập" />
+      </div>
+      <div class="login-field">
+        <span class="login-icon">🔒</span>
+        <input id="loginPass" type="password" value="123456" placeholder="Mật khẩu" />
+      </div>
+      <div class="login-field">
+        <span class="login-icon">🌐</span>
+        <input id="apiBase" value="" placeholder="Mặc định cùng domain (để trống khi chạy online)" />
+      </div>
+      <button class="login-btn" onclick="login()">ĐĂNG NHẬP</button>
+      <div id="authStatus" class="small" style="margin-top:12px;text-align:center;">
+        Mẫu: <code>phongdaotao</code>, <code>truongkhoa_cntt</code>, <code>gv_an</code>, <code>gv_binh</code>, <code>gv_thinhgiang</code> (MK: <code>123456</code>)
+      </div>
+    </div>
+  </div>
+
+  <!-- Khung làm việc chính (theo mẫu image_0f293f.png) -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="brand-badge"><img src="/assets/cand_logo.png" alt="Logo CAND" class="logo-img" /></div>
+          <div class="brand-text">
+            <b>QLPC & KLGD</b>
+            <span>Nhóm 1 • v5.6</span>
+          </div>
+        </div>
+        <div class="nav-list">
+          <button class="nav-item tab-btn active" data-title="Tổng quan & Phê duyệt" onclick="showTab('tab-overview', this)">📊 Tổng quan & Phê duyệt</button>
+          <button class="nav-item tab-btn" data-title="Đề xuất HP & Duyệt" onclick="showTab('tab-proposals', this)">📝 Đề xuất HP & Duyệt</button>
+          <button class="nav-item tab-btn" data-title="Ma trận Phân công & TKB" onclick="showTab('tab-matrix', this)">🗓️ Ma trận Phân công & TKB</button>
+          <button class="nav-item tab-btn" data-title="Lịch dạy Tổng quan (Ngày/Tiết)" onclick="showTab('tab-timetable', this)">📅 Lịch dạy Tổng quan</button>
+          <button class="nav-item tab-btn" data-title="Cổng GV & Đổi/Bù lịch" onclick="showTab('tab-portal', this)">🔄 Cổng GV & Đổi/Bù lịch</button>
+          <button class="nav-item tab-btn" data-title="Nhiệm vụ & Minh chứng" onclick="showTab('tab-tasks', this)">📎 Nhiệm vụ & Minh chứng</button>
+          <button class="nav-item tab-btn role-admin hidden" data-title="Quyết toán cuối kỳ" onclick="showTab('tab-settlement', this)">🧮 Quyết toán cuối kỳ</button>
+          <button class="nav-item tab-btn role-pdt hidden" data-title="Tài khoản & Hợp đồng TG" onclick="showTab('tab-users', this)">👥 Tài khoản & Hợp đồng TG</button>
+          <button class="nav-item tab-btn role-admin hidden" data-title="Cân bằng tải & Gợi ý lịch" onclick="showTab('tab-balance', this)">⚖️ Cân bằng tải & Gợi ý lịch</button>
+          <button class="nav-item tab-btn role-pdt hidden" data-title="Định mức & Quy đổi NCKH" onclick="showTab('tab-norms', this)">📐 Định mức & Quy đổi NCKH</button>
+          <button class="nav-item tab-btn role-admin hidden" data-title="Báo cáo & Hệ thống" onclick="showTab('tab-reports', this)">🗂️ Báo cáo & Hệ thống</button>
+          <button class="nav-item tab-btn role-admin hidden" data-title="Danh mục TK / HP / Phòng" onclick="showTab('tab-catalog', this)">📚 Danh mục TK / HP / Phòng</button>
+          <button class="nav-item tab-btn" data-title="Cập nhật trực tiếp" onclick="showTab('tab-updates', this)">📡 Cập nhật trực tiếp</button>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <div>© 2026 Nhóm 1 • v5.6</div>
+        <div id="calSub" class="small" style="color:#fde68a;margin-top:4px;"></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <img src="/assets/cand_logo.png" alt="Logo CAND" class="topbar-logo" />
+          <span>/</span>
+          <span id="breadcrumbTitle">Tổng quan & Phê duyệt</span>
+        </div>
+        <div class="topbar-right">
+          <span id="topUserName">Đã đăng nhập</span>
+          <button class="topbar-btn" onclick="logout()">Đăng xuất</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <div id="changePwdCard" class="card warn hidden">
+          <h2>Yêu cầu đổi mật khẩu lần đầu</h2>
+          <div class="row">
+            <input id="oldPwd" type="password" placeholder="Mật khẩu cũ" />
+            <input id="newPwd" type="password" placeholder="Mật khẩu mới (>=6 ký tự)" />
+            <button class="act" onclick="submitChangePassword()">Lưu mật khẩu mới</button>
+            <span id="pwdStatus" class="small"></span>
+          </div>
+        </div>
+
+        <div id="workspace">
+          <!-- 1. Overview & Approval -->
+    <div id="tab-overview" class="card tab-pane">
+      <h2>Tổng quan & Phê duyệt (Khoa & P.QLĐT)</h2>
+      <div class="grid" id="summaryGrid"></div>
+      <div class="row" style="margin-top:12px;">
+        <button class="role-admin hidden" onclick="checkConflicts()">Kiểm tra xung đột toàn cục</button>
+        <button class="role-admin sec hidden" onclick="downloadExcel()">Xuất Excel</button>
+        <span id="conflictMsg" class="small"></span>
+      </div>
+    </div>
+
+    
+          <!-- 2. Proposals -->
+    <div id="tab-proposals" class="card tab-pane hidden">
+      <h2>Khoa đề xuất học phần trong năm theo lớp → P.QLĐT duyệt & phân bổ</h2>
+      <div class="role-admin hidden row" style="background:#f8fafc;padding:10px;border-radius:8px;">
+        <input id="pYear" value="2026-2027" style="width:100px" />
+        <input id="pSem" value="2026-1" style="width:85px" />
+        <input id="pClass" placeholder="Mã lớp (vd: D26CQCN05)" style="width:140px" />
+        <input id="pStudents" type="number" value="60" style="width:75px" title="Sĩ số" />
+        <select id="pCourse"></select>
+        <select id="pLecturer"></select>
+        <button class="ok" onclick="createProposal()">Gửi đề xuất</button>
+      </div>
+      <table id="proposalTable">
+        <thead><tr><th>ID</th><th>Năm/HK</th><th>Lớp</th><th>Sĩ số</th><th>Học phần</th><th>GV dự kiến</th><th>Trạng thái</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 3. Split-view Matrix -->
+    <div id="tab-matrix" class="card tab-pane hidden">
+      <h2>Ma trận Phân công (Split-view) & Luồng 6 trạng thái</h2>
+      <div class="role-admin hidden" style="background:#f0fdf4;border:1px solid #bbf7d0;padding:10px;border-radius:8px;margin-bottom:10px;">
+        <b>Thêm học phần mới</b>
+        <div class="row" style="margin-top:6px;">
+          <input id="cCode" placeholder="Mã HP" style="width:100px" />
+          <input id="cName" placeholder="Tên học phần" style="width:200px" />
+          <input id="cCredits" type="number" value="3" style="width:70px" />
+          <input id="cHours" type="number" value="45" style="width:80px" />
+          <button class="ok" onclick="createCourse()">Thêm HP</button>
+        </div>
+      </div>
+      <div class="role-admin hidden" style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:10px;">
+        <b>Mở lớp / Phân công mới</b> (chặn trùng GV / Phòng / Lớp)
+        <div class="row" style="margin-top:6px;">
+          <select id="aCourse"></select>
+          <select id="aLecturer"></select>
+          <input id="aClass" placeholder="Mã lớp" style="width:120px" />
+          <input id="aRoom" value="A1-202" style="width:85px" />
+          <select id="aDay"><option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option><option value="5">Thứ 5</option><option value="6">Thứ 6</option><option value="7">Thứ 7</option></select>
+          <input id="aStart" type="number" value="1" min="1" max="10" style="width:65px" />
+          <input id="aEnd" type="number" value="4" min="1" max="10" style="width:65px" />
+          <input id="aHours" type="number" value="45" style="width:75px" />
+          <button onclick="createAssignment()">Lưu phân công</button>
+          <button class="sec" onclick="downloadICS()">Xuất TKB (.ICS)</button>
+        </div>
+        <div id="matrixMsg" class="small"></div>
+      </div>
+      <div class="split">
+        <div>
+          <h3>Danh sách Lớp học phần & Trạng thái</h3>
+          <table id="assignTable">
+            <thead><tr><th>Lớp / HP</th><th>GV & Hợp đồng</th><th>Lịch / Phòng</th><th>Luồng (6 bước)</th><th>Thao tác</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Tiến độ định mức Giảng viên (Xanh: thiếu / Vàng: đủ / Đỏ: vượt)</h3>
+          <div id="lecturerBars"></div>
+        </div>
+      </div>
+    </div>
+
+    
+          <!-- 4. Lecturer Portal & Change/Makeup/Substitute -->
+    <div id="tab-portal" class="card tab-pane hidden">
+      <h2>Cổng Giảng viên — Phiếu Đổi lịch / Dạy bù / Dạy thay trực tuyến</h2>
+      <div style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:10px;">
+        <div class="row">
+          <select id="rAssign"></select>
+          <select id="rType">
+            <option value="RESCHEDULE">Đổi lịch</option>
+            <option value="MAKEUP">Dạy bù</option>
+            <option value="SUBSTITUTE_ONLINE">Dạy thay trực tuyến</option>
+          </select>
+          <select id="rDay"><option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option><option value="5">Thứ 5</option><option value="6">Thứ 6</option><option value="7">Thứ 7</option></select>
+          <input id="rStart" type="number" value="1" style="width:65px" />
+          <input id="rEnd" type="number" value="4" style="width:65px" />
+          <input id="rRoom" value="A1-205" style="width:95px" />
+          <button class="sec" onclick="checkFreeRooms()">Gợi ý phòng trống</button>
+          <select id="rRepl"><option value="">-- GV thay (nếu có) --</option></select>
+          <input id="rReason" placeholder="Lý do" style="width:160px" />
+          <button onclick="createChangeRequest()">Gửi phiếu</button>
+        </div>
+        <div id="roomMsg" class="small"></div>
+      </div>
+      <table id="reqTable">
+        <thead><tr><th>ID</th><th>Lớp / HP</th><th>Người đề nghị</th><th>GV thay</th><th>Loại</th><th>Lịch/Phòng mới</th><th>Trạng thái</th><th>Duyệt</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 5. Tasks + File Upload -->
+    <div id="tab-tasks" class="card tab-pane hidden">
+      <h2>Nhiệm vụ & Nộp/Duyệt minh chứng (kèm đính kèm file)</h2>
+      <div class="role-admin hidden row" style="background:#f8fafc;padding:10px;border-radius:8px;">
+        <select id="tLecturer"></select>
+        <input id="tTitle" placeholder="Tên nhiệm vụ" style="width:220px" />
+        <select id="tCat"><option value="NCKH">NCKH</option><option value="KHAO_THI">Khảo thí</option><option value="CO_VAN">Cố vấn</option></select>
+        <input id="tHours" type="number" value="15" style="width:75px" />
+        <input id="tDeadline" type="date" />
+        <button onclick="createTask()">Giao nhiệm vụ</button>
+      </div>
+      <table id="taskTable">
+        <thead><tr><th>ID</th><th>GV</th><th>Tiêu đề</th><th>Giờ</th><th>Hạn</th><th>Minh chứng / File</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 6. Settlement -->
+    <div id="tab-settlement" class="card tab-pane hidden">
+      <h2>Quyết toán giờ giảng cuối kỳ</h2>
+      <table id="settleTable">
+        <thead><tr><th>Lớp / HP</th><th>GV</th><th>Sĩ số đầu/chốt</th><th>Nghỉ/Bù</th><th>Giờ gốc</th><th>Giờ quyết toán</th><th>Vượt giờ</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 7. Users & Visiting Contracts -->
+    <div id="tab-users" class="card tab-pane hidden">
+      <h2>Quản lý tài khoản & Hợp đồng Thỉnh giảng (Chỉ P.ĐT)</h2>
+      <div class="row">
+        <input id="uUsername" placeholder="Username" style="width:120px" />
+        <input id="uFullName" placeholder="Họ tên" style="width:160px" />
+        <select id="uRole"><option value="GIANG_VIEN">GIANG_VIEN</option><option value="TRUONG_KHOA">TRUONG_KHOA</option><option value="PHONG_DAO_TAO">PHONG_DAO_TAO</option></select>
+        <select id="uType"><option value="CO_HUU">Cơ hữu</option><option value="THINH_GIANG">Thỉnh giảng</option></select>
+        <input id="uMaxH" type="number" value="280" style="width:80px" title="Định mức" />
+        <button onclick="createUser()">Cấp tài khoản</button>
+      </div>
+      <table id="lecContractTable">
+        <thead><tr><th>Mã GV</th><th>Họ tên</th><th>Loại</th><th>Hợp đồng TG</th><th>Định mức</th><th>Thao tác</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+    
+          <!-- 9. Load Balancing & Auto Suggest -->
+    <div id="tab-balance" class="card tab-pane hidden">
+      <h2>Cân bằng tải & Tự động đề xuất lịch giảng dạy</h2>
+      <div class="row" style="background:#f8fafc;padding:10px;border-radius:8px;">
+        <select id="sCourse"></select>
+        <input id="sClass" value="D26CQCN_AUTO" style="width:140px" />
+        <input id="sHours" type="number" value="45" style="width:75px" />
+        <select id="sDay"><option value="">Mọi ngày</option><option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option><option value="5">Thứ 5</option><option value="6">Thứ 6</option></select>
+        <button class="ok" onclick="runSuggest()">Gợi ý giảng viên & phòng</button>
+        <button class="sec" onclick="loadRebalance()">Gợi ý cân bằng lại</button>
+      </div>
+      <div id="rebalanceBox" class="small" style="margin:8px 0;"></div>
+      <table id="suggestTable">
+        <thead><tr><th>Điểm</th><th>Giảng viên</th><th>Học hàm / Chức vụ</th><th>Tải / Định mức sau giảm trừ</th><th>Gợi ý lịch & phòng</th><th>Lý do</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 10. Norm Rules (Bo GD&DT / Quy che truong) -->
+    <div id="tab-norms" class="card tab-pane hidden">
+      <h2>Cấu hình định mức giờ chuẩn, giảm trừ lãnh đạo khoa, học hàm/học vị & NCKH</h2>
+      <div class="small" style="margin-bottom:8px;">Các giá trị mặc định là <b>khung tham chiếu</b> — Phòng Đào tạo chỉnh trực tiếp theo Thông tư Bộ GD&ĐT và quy chế chi tiêu nội bộ của trường.</div>
+      <table id="normTable">
+        <thead><tr><th>Nhóm</th><th>Mã</th><th>Tên quy định</th><th>Giá trị</th><th>Đơn vị</th><th>Ghi chú</th><th>Lưu</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    
+          <!-- 8. Reports & System -->
+    <div id="tab-reports" class="card tab-pane hidden">
+      <h2>Báo cáo, Nhắc hạn & Hệ thống</h2>
+      <div class="row">
+        <button onclick="runReminders()">Chạy nhắc hạn</button>
+        <button class="sec" onclick="backupDB()">Sao lưu DB</button>
+        <button class="sec" onclick="loadAuditLogs()">Tải Audit Logs</button>
+        <span id="sysMsg" class="small"></span>
+      </div>
+      <table id="auditTable">
+        <thead><tr><th>ID</th><th>User</th><th>Hành động</th><th>Đối tượng</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  
+
+    <!-- 11. Embedded Catalog (TK / HP / Phong) -->
+    <div id="tab-catalog" class="card tab-pane hidden">
+      <h2>Quản lý Tài khoản, Học phần & Phòng học (v5.6)</h2>
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="showCatalogSub('sub-courses', this)">Học phần (Thêm/Sửa/Xóa)</button>
+        <button class="sub-tab" onclick="showCatalogSub('sub-rooms', this)">Phòng học (Thêm/Sửa/Xóa)</button>
+        <button class="sub-tab role-pdt hidden" onclick="showCatalogSub('sub-users-crud', this)">Tài khoản (Chỉ P.ĐT)</button>
+      </div>
+      <div id="sub-courses" class="cat-pane">
+        <div class="row" style="background:#f3f7f4;padding:10px;border-radius:4px;">
+          <input id="catCCode" placeholder="Mã HP (vd: INT104)" style="width:130px" />
+          <input id="catCName" placeholder="Tên học phần" style="width:240px" />
+          <input id="catCCredits" type="number" value="3" min="1" max="10" style="width:75px" />
+          <input id="catCHours" type="number" value="45" min="1" style="width:85px" />
+          <button class="ok" onclick="catCreateCourse()">+ Thêm học phần</button>
+          <span id="catCMsg" class="small"></span>
+        </div>
+        <table id="catCourseTable">
+          <thead><tr><th>ID</th><th>Mã HP</th><th>Tên học phần</th><th>Tín chỉ</th><th>Giờ chuẩn</th><th>Thao tác</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="sub-rooms" class="cat-pane hidden">
+        <div class="row" style="background:#f3f7f4;padding:10px;border-radius:4px;">
+          <input id="catRCode" placeholder="Mã phòng (vd: A2-101)" style="width:130px" />
+          <input id="catRName" placeholder="Tên / mô tả phòng" style="width:220px" />
+          <input id="catRCap" type="number" value="60" min="10" style="width:80px" />
+          <select id="catRType">
+            <option value="LY_THUYET">Lý thuyết</option>
+            <option value="LAB">Phòng máy / Lab</option>
+            <option value="HOI_TRUONG">Hội trường</option>
+          </select>
+          <button class="ok" onclick="catCreateRoom()">+ Thêm phòng học</button>
+          <span id="catRMsg" class="small"></span>
+        </div>
+        <table id="catRoomTable">
+          <thead><tr><th>ID</th><th>Mã phòng</th><th>Tên phòng</th><th>Sức chứa</th><th>Loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="sub-users-crud" class="cat-pane hidden">
+        <div class="row" style="background:#f3f7f4;padding:10px;border-radius:4px;">
+          <input id="catUUser" placeholder="Username" style="width:120px" />
+          <input id="catUName" placeholder="Họ tên đầy đủ" style="width:180px" />
+          <select id="catURole"><option value="GIANG_VIEN">GIANG_VIEN</option><option value="TRUONG_KHOA">TRUONG_KHOA</option><option value="PHONG_DAO_TAO">PHONG_DAO_TAO</option></select>
+          <input id="catUEmail" placeholder="Email" style="width:180px" />
+          <input id="catUPwd" value="123456" style="width:100px" />
+          <button class="ok" onclick="catCreateUser()">+ Cấp tài khoản</button>
+          <span id="catUMsg" class="small"></span>
+        </div>
+        <table id="catUserTable">
+          <thead><tr><th>ID</th><th>Username</th><th>Họ tên</th><th>Vai trò</th><th>Email</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 12. Embedded Live Updates Feed -->
+    <div id="tab-updates" class="card tab-pane hidden">
+      <div class="row" style="justify-content:space-between;">
+        <h2 style="margin:0;">Bảng cập nhật trực tiếp Phân công, Học phần & Nhiệm vụ</h2>
+        <div class="row" style="margin:0;">
+          <button class="ok" onclick="loadUpdatesFeed()">Cập nhật ngay</button>
+          <label class="small"><input type="checkbox" id="updAutoPoll" checked /> Tự động làm mới (5s)</button>
+        </div>
+      </div>
+      <div class="row">
+        <select id="updFilterType" onchange="renderUpdatesFeed()">
+          <option value="ALL">Tất cả cập nhật</option>
+          <option value="teaching_assignments">Phân công giảng dạy</option>
+          <option value="other_tasks">Nhiệm vụ & Minh chứng</option>
+          <option value="courses">Học phần</option>
+          <option value="users">Tài khoản</option>
+        </select>
+        <input id="updKeyword" placeholder="Lọc theo tên GV, lớp, hành động..." oninput="renderUpdatesFeed()" style="width:260px" />
+        <span id="updLastSync" class="small"></span>
+      </div>
+      <div class="split">
+        <div class="card" style="margin:0;">
+          <h3>Dòng thời gian cập nhật (Audit Stream)</h3>
+          <div id="updFeedList"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Phân công mới nhất</h3>
+            <div id="updAssignList"></div>
+          </div>
+          <div class="card" style="margin:0;">
+            <h3>Nhiệm vụ & Minh chứng mới nhất</h3>
+            <div id="updTaskList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13. Timetable Grid (Day x Period / Session) -->
+    <div id="tab-timetable" class="card tab-pane hidden">
+      <div class="row" style="justify-content:space-between;">
+        <h2 id="ttHeading" style="margin:0;">Lịch dạy Tổng quan theo Ngày & Tiết/Buổi</h2>
+        <div class="row" style="margin:0;">
+          <button class="sec" onclick="downloadICS()">Xuất TKB (.ICS)</button>
+          <button class="act" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+      </div>
+      <div class="row" style="background:#f3f7f4;padding:10px;border-radius:4px;">
+        <select id="ttSemester" onchange="renderTimetableGrid()">
+          <option value="ALL">Mọi học kỳ</option>
+          <option value="2026-1" selected>2026-1</option>
+        </select>
+        <select id="ttLecturerFilter" onchange="renderTimetableGrid()">
+          <option value="ALL">Tất cả giảng viên (toàn khoa)</option>
+        </select>
+        <input id="ttRoomFilter" placeholder="Lọc phòng (vd: A1-201)" oninput="renderTimetableGrid()" style="width:160px" />
+        <input id="ttClassFilter" placeholder="Lọc lớp (vd: D26CQCN01)" oninput="renderTimetableGrid()" style="width:160px" />
+        <button class="ok" onclick="loadAssignments().then(renderTimetableGrid)">Làm mới lịch</button>
+        <span id="ttScopeInfo" class="small"></span> <span class="small" id="ttTimeHint">Sáng: 07h30–11h35 • Chiều: 13h30–17h35 (45p/tiết, ra chơi 5p)</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="tt-grid" id="timetableGrid">
+          <thead>
+            <tr>
+              <th>Buổi / Tiết</th>
+              <th>Thứ 2</th>
+              <th>Thứ 3</th>
+              <th>Thứ 4</th>
+              <th>Thứ 5</th>
+              <th>Thứ 6</th>
+              <th>Thứ 7</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+<script>
+  let TOKEN = "", USER = null, LECTURERS = [], ASSIGNMENTS = [];
+  const $ = id => document.getElementById(id);
+  const api = () => {
+    const custom = ($("apiBase")?.value || "").trim().replace(/\/$/, "");
+    return (custom || window.location.origin) + "/api/v1";
+  };
+  const authHeaders = () => ({ "Content-Type": "application/json", Authorization: "Bearer " + TOKEN });
+
+  function showTab(tabId, btn) {
+    document.querySelectorAll(".tab-pane").forEach(el => el.classList.add("hidden"));
+    $(tabId).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    if (btn) { btn.classList.add("active"); $("breadcrumbTitle").textContent = btn.dataset.title || btn.textContent.trim(); }
+    if (tabId === "tab-proposals") loadProposals();
+    if (tabId === "tab-matrix") { loadAssignments(); renderLecturerBars(); }
+    if (tabId === "tab-portal") loadChangeRequests();
+    if (tabId === "tab-tasks") loadTasks();
+    if (tabId === "tab-settlement") loadSettlement();
+    if (tabId === "tab-users") loadContracts();
+    if (tabId === "tab-balance") { $("sCourse").innerHTML = $("aCourse").innerHTML; loadRebalance(); }
+    if (tabId === "tab-norms") loadNormRules();
+    if (tabId === "tab-reports") loadAuditLogs();
+  }
+
+  async function login() {
+    const res = await fetch(api() + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("loginUser").value.trim(), password: $("loginPass").value }) });
+    const data = await res.json();
+    if (!res.ok) { $("authStatus").innerHTML = `<span class="status-err">${data.detail}</span>`; return; }
+    TOKEN = data.access_token; USER = data.user;
+    $("authStatus").innerHTML = `<span class="status-ok">${USER.full_name} (${USER.role})</span>`;
+    $("calSub").innerHTML = `Link .ICS cá nhân: <code>${USER.calendar_subscribe_url}</code>`;
+    $("loginScreen").classList.add("hidden"); $("appShell").classList.remove("hidden"); $("topUserName").textContent = USER.full_name + " (" + USER.role + ")";
+    $("changePwdCard").classList.toggle("hidden", !USER.must_change_password);
+    const isAdmin = USER.role === "PHONG_DAO_TAO" || USER.role === "TRUONG_KHOA";
+    const isPDT = USER.role === "PHONG_DAO_TAO";
+    document.querySelectorAll(".role-admin").forEach(el => el.classList.toggle("hidden", !isAdmin));
+    document.querySelectorAll(".role-pdt").forEach(el => el.classList.toggle("hidden", !isPDT));
+    await loadSummary(); await loadDropdowns(); await loadAssignments(); renderLecturerBars();
+  }
+
+  function logout() { TOKEN = ""; USER = null; $("appShell").classList.add("hidden"); $("loginScreen").classList.remove("hidden"); $("authStatus").textContent = "Đã đăng xuất."; }
+
+  async function submitChangePassword() {
+    const res = await fetch(api() + "/auth/change-password", { method: "POST", headers: authHeaders(), body: JSON.stringify({ old_password: $("oldPwd").value, new_password: $("newPwd").value }) });
+    const d = await res.json();
+    $("pwdStatus").textContent = res.ok ? "Đã đổi mật khẩu!" : d.detail;
+    if (res.ok) $("changePwdCard").classList.add("hidden");
+  }
+
+  async function loadSummary() {
+    const d = await (await fetch(api() + "/dashboard/summary", { headers: authHeaders() })).json();
+    $("summaryGrid").innerHTML = `
+      <div class="stat">Tỷ lệ hoàn thành PC<b>${d.completion_percent}%</b></div>
+      <div class="stat">Đề xuất chờ duyệt<b>${d.proposals_pending}</b></div>
+      <div class="stat">Ca phân công<b>${d.assignments}</b></div>
+      <div class="stat">Phiếu Đổi/Bù chờ<b>${d.change_requests_pending}</b></div>
+      <div class="stat">NV chờ duyệt<b>${d.tasks_pending}</b></div>
+      <div class="stat">HĐ thỉnh giảng chưa duyệt<b>${d.unapproved_visiting_contracts}</b></div>`;
+  }
+
+  async function loadDropdowns() {
+    const [cr, lr] = await Promise.all([fetch(api() + "/courses", { headers: authHeaders() }), fetch(api() + "/lecturers", { headers: authHeaders() })]);
+    const courses = await cr.json(); LECTURERS = await lr.json();
+    const cOpts = courses.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join("");
+    $("aCourse").innerHTML = cOpts; $("pCourse").innerHTML = cOpts;
+    const lOpts = LECTURERS.map(l => `<option value="${l.id}">${l.lecturer_code} - ${l.full_name} (${l.lecturer_type})</option>`).join("");
+    $("aLecturer").innerHTML = lOpts; $("pLecturer").innerHTML = lOpts; $("tLecturer").innerHTML = lOpts;
+    $("rRepl").innerHTML = `<option value="">-- GV thay --</option>` + lOpts;
+  }
+
+  async function createCourse() {
+    const res = await fetch(api() + "/courses", { method: "POST", headers: authHeaders(), body: JSON.stringify({ code: $("cCode").value, name: $("cName").value, credits: Number($("cCredits").value), standard_hours: Number($("cHours").value) }) });
+    $("matrixMsg").textContent = res.ok ? "Đã thêm học phần." : (await res.json()).detail;
+    await loadDropdowns();
+  }
+
+  async function loadProposals() {
+    const rows = await (await fetch(api() + "/proposals", { headers: authHeaders() })).json();
+    const isPDT = USER.role === "PHONG_DAO_TAO";
+    document.querySelector("#proposalTable tbody").innerHTML = rows.map(p => `
+      <tr><td>${p.id}</td><td>${p.academic_year}/${p.semester}</td><td>${p.class_code}</td><td>${p.enrolled_students}</td>
+      <td>${p.course_name}</td><td>${p.proposed_lecturer_name}</td><td><span class="badge">${p.status}</span></td><td>${p.review_note}</td>
+      <td>
+        ${isPDT && p.status === "SUBMITTED" ? `<button class="ok" onclick="reviewProposal(${p.id},'APPROVED')">Duyệt</button> <button class="bad" onclick="reviewProposal(${p.id},'REJECTED')">Từ chối</button>` : ""}
+        ${p.status === "APPROVED" ? `<button onclick="allocateProposal(${p.id})">Phân bổ mở lớp</button>` : ""}
+      </td></tr>`).join("");
+  }
+
+  async function createProposal() {
+    const res = await fetch(api() + "/proposals", { method: "POST", headers: authHeaders(), body: JSON.stringify({ academic_year: $("pYear").value, semester: $("pSem").value, class_code: $("pClass").value, enrolled_students: Number($("pStudents").value), course_id: Number($("pCourse").value), proposed_lecturer_id: Number($("pLecturer").value) }) });
+    if (res.ok) { $("pClass").value = ""; loadProposals(); loadSummary(); }
+  }
+
+  async function reviewProposal(id, status) {
+    const note = prompt("Ghi chú thẩm định:") || "";
+    await fetch(api() + `/proposals/${id}/review`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ status, review_note: note }) });
+    loadProposals(); loadSummary();
+  }
+
+  async function allocateProposal(id) {
+    const room = prompt("Phòng học:", "A1-203") || "A1-203";
+    const res = await fetch(api() + `/proposals/${id}/allocate`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ room, day_of_week: 3, start_period: 1, end_period: 4 }) });
+    alert(res.ok ? "Đã phân bổ thành ca giảng dạy!" : (await res.json()).detail);
+    loadProposals(); loadAssignments(); renderLecturerBars();
+  }
+
+  async function loadAssignments() {
+    ASSIGNMENTS = await (await fetch(api() + "/assignments", { headers: authHeaders() })).json();
+    const isAdmin = USER.role === "PHONG_DAO_TAO" || USER.role === "TRUONG_KHOA";
+    document.querySelector("#assignTable tbody").innerHTML = ASSIGNMENTS.map(a => `
+      <tr>
+        <td><b>${a.class_code}</b><br><span class="small">${a.course_name} (${a.hours}h)</span></td>
+        <td>${a.lecturer_name}<br><span class="badge ${a.can_export_official ? "badge-ok" : "badge-warn"}">${a.lecturer_type}${a.lecturer_type === "THINH_GIANG" ? (a.contract_approved ? " - Đã duyệt HĐ" : " - CHƯA DUYỆT HĐ") : ""}</span></td>
+        <td>Thứ ${a.day_of_week}, T${a.start_period}-${a.end_period}<br><span class="small">Phòng ${a.room}</span></td>
+        <td><span class="badge">${a.workflow_state}</span></td>
+        <td>${isAdmin ? `<button onclick="nextState(${a.id},'TK_APPROVED')">TK Duyệt</button> <button class="sec" onclick="nextState(${a.id},'LOCKED')">Khóa TKB</button> <button class="ok" onclick="splitAssign(${a.id})">Chia GV</button>` : ""}</td>
+      </tr>`).join("");
+    $("rAssign").innerHTML = ASSIGNMENTS.map(a => `<option value="${a.id}">${a.class_code} - ${a.course_name}</option>`).join("");
+  }
+
+  async function createAssignment() {
+    const res = await fetch(api() + "/assignments", { method: "POST", headers: authHeaders(), body: JSON.stringify({ course_id: Number($("aCourse").value), lecturer_id: Number($("aLecturer").value), class_code: $("aClass").value || "D26CQCN99", room: $("aRoom").value, day_of_week: Number($("aDay").value), start_period: Number($("aStart").value), end_period: Number($("aEnd").value), hours: Number($("aHours").value) }) });
+    const d = await res.json();
+    $("matrixMsg").textContent = res.ok ? `Đã lưu phân công #${d.id}.` : `Lỗi: ${d.detail}`;
+    await loadAssignments(); await loadDropdowns(); renderLecturerBars();
+  }
+
+  async function nextState(id, workflow_state) {
+    const res = await fetch(api() + `/assignments/${id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ workflow_state }) });
+    const d = await res.json();
+    if (!res.ok) alert(d.detail);
+    await loadAssignments(); await loadSummary();
+  }
+
+  async function splitAssign(id) {
+    const lecId = prompt("Nhập ID giảng viên thứ 2 (vd: 2):");
+    const hours = Number(prompt("Số giờ chia cho GV thứ 2:", "22.5") || "0");
+    if (!lecId || !hours) return;
+    await fetch(api() + `/assignments/${id}/splits`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ lecturer_id: Number(lecId), share_type: "TH", hours }) });
+    await loadDropdowns(); renderLecturerBars();
+  }
+
+  async function renderLecturerBars() {
+    const lr = await fetch(api() + "/lecturers", { headers: authHeaders() });
+    LECTURERS = await lr.json();
+    $("lecturerBars").innerHTML = LECTURERS.map(l => `
+      <div style="margin-bottom:10px;">
+        <div class="row" style="justify-content:space-between;margin:0;"><span><b>${l.full_name}</b> (${l.lecturer_type})</span><span class="small">${l.total_hours} / ${l.max_hours}h (${l.ratio}%)</span></div>
+        <div class="prog-wrap"><div class="prog-bar band-${l.band}" style="width:${Math.min(100, l.ratio)}%"></div></div>
+      </div>`).join("");
+  }
+
+  async function checkConflicts() {
+    const d = await (await fetch(api() + "/conflicts/check", { headers: authHeaders() })).json();
+    $("conflictMsg").textContent = d.count ? `Phát hiện ${d.count} xung đột: ${d.conflicts.map(c => c.classes + " (" + c.reasons.join(",") + ")").join("; ")}` : "Không có xung đột GV / Phòng / Lớp.";
+  }
+
+  async function checkFreeRooms() {
+    const d = await (await fetch(api() + `/change-requests/rooms-available?day_of_week=${$("rDay").value}&start_period=${$("rStart").value}&end_period=${$("rEnd").value}`, { headers: authHeaders() })).json();
+    $("roomMsg").textContent = "Phòng trống gợi ý: " + (d.available_rooms.join(", ") || "Hết phòng");
+    if (d.available_rooms[0]) $("rRoom").value = d.available_rooms[0];
+  }
+
+  async function createChangeRequest() {
+    const res = await fetch(api() + "/change-requests", { method: "POST", headers: authHeaders(), body: JSON.stringify({ assignment_id: Number($("rAssign").value), request_type: $("rType").value, replacement_lecturer_id: $("rRepl").value ? Number($("rRepl").value) : null, new_day_of_week: Number($("rDay").value), new_start_period: Number($("rStart").value), new_end_period: Number($("rEnd").value), new_room: $("rRoom").value, reason: $("rReason").value }) });
+    const d = await res.json();
+    $("roomMsg").textContent = res.ok ? `Đã gửi phiếu #${d.id}` : `Lỗi: ${d.detail}`;
+    loadChangeRequests();
+  }
+
+  async function loadChangeRequests() {
+    const rows = await (await fetch(api() + "/change-requests", { headers: authHeaders() })).json();
+    const isAdmin = USER.role === "PHONG_DAO_TAO" || USER.role === "TRUONG_KHOA";
+    document.querySelector("#reqTable tbody").innerHTML = rows.map(r => `
+      <tr><td>${r.id}</td><td>${r.class_code} - ${r.course_name}</td><td>${r.requester_name}</td><td>${r.replacement_name}</td>
+      <td>${r.request_type}</td><td>Thứ ${r.new_day_of_week}, T${r.new_start_period}-${r.new_end_period} (${r.new_room})</td>
+      <td><span class="badge">${r.status}</span></td>
+      <td>${isAdmin && r.status !== "APPROVED" && r.status !== "REJECTED" ? `<button class="ok" onclick="reviewReq(${r.id},'APPROVED')">Duyệt</button> <button class="bad" onclick="reviewReq(${r.id},'REJECTED')">Từ chối</button>` : ""}</td></tr>`).join("");
+  }
+
+  async function reviewReq(id, status) {
+    await fetch(api() + `/change-requests/${id}/review`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ status }) });
+    loadChangeRequests(); loadAssignments();
+  }
+
+  async function loadTasks() {
+    const rows = await (await fetch(api() + "/tasks", { headers: authHeaders() })).json();
+    const isAdmin = USER.role === "PHONG_DAO_TAO" || USER.role === "TRUONG_KHOA";
+    document.querySelector("#taskTable tbody").innerHTML = rows.map(t => `
+      <tr><td>${t.id}</td><td>${t.lecturer_name}</td><td>${t.title}</td><td>${t.converted_hours}h</td><td>${t.deadline || ""}</td>
+      <td>${t.evidence_note || ""} ${t.evidence_file ? `<code>[${t.evidence_file}]</code>` : ""}</td>
+      <td><span class="badge">${t.status}</span></td>
+      <td>
+        ${isAdmin ? `<button class="ok" onclick="reviewTask(${t.id},'APPROVED')">Duyệt</button> <button class="bad" onclick="reviewTask(${t.id},'REJECTED')">Từ chối</button>`
+                  : `<button class="sec" onclick="submitNote(${t.id})">Ghi chú</button> <input type="file" onchange="uploadEvidence(${t.id}, this.files[0])" style="width:170px" />`}
+      </td></tr>`).join("");
+  }
+
+  async function createTask() {
+    await fetch(api() + "/tasks", { method: "POST", headers: authHeaders(), body: JSON.stringify({ lecturer_id: Number($("tLecturer").value), title: $("tTitle").value, category: $("tCat").value, converted_hours: Number($("tHours").value), deadline: $("tDeadline").value || null }) });
+    loadTasks();
+  }
+
+  async function submitNote(id) {
+    const note = prompt("Link/ghi chú minh chứng:");
+    if (!note) return;
+    await fetch(api() + `/tasks/${id}/submit`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ evidence_note: note }) });
+    loadTasks();
+  }
+
+  async function uploadEvidence(id, file) {
+    if (!file) return;
+    const fd = new FormData(); fd.append("file", file);
+    await fetch(api() + `/tasks/${id}/upload-evidence`, { method: "POST", headers: { Authorization: "Bearer " + TOKEN }, body: fd });
+    loadTasks();
+  }
+
+  async function reviewTask(id, status) {
+    await fetch(api() + `/tasks/${id}/review`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ status }) });
+    loadTasks();
+  }
+
+  async function loadSettlement() {
+    const d = await (await fetch(api() + "/settlement/report", { headers: authHeaders() })).json();
+    document.querySelector("#settleTable tbody").innerHTML = d.items.map(x => `
+      <tr><td>${x.class_code} - ${x.course_name}</td><td>${x.lecturer_name}</td>
+      <td>${x.enrolled_students} / <input id="fs_${x.id}" type="number" value="${x.final_students}" style="width:65px" /></td>
+      <td><input id="ms_${x.id}" type="number" value="${x.missed_sessions}" style="width:55px" /> / <input id="cs_${x.id}" type="number" value="${x.compensated_sessions}" style="width:55px" /></td>
+      <td>${x.base_hours}</td><td><b>${x.settled_hours}</b></td><td>${x.overtime_hours}</td><td><span class="badge">${x.workflow_state}</span></td>
+      <td><button class="ok" onclick="saveSettlement(${x.id})">Chốt</button></td></tr>`).join("");
+  }
+
+  async function saveSettlement(id) {
+    await fetch(api() + `/assignments/${id}/settlement`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ final_students: Number($("fs_"+id).value), missed_sessions: Number($("ms_"+id).value), compensated_sessions: Number($("cs_"+id).value), settle_now: true }) });
+    loadSettlement();
+  }
+
+  async function loadContracts() {
+    const rows = await (await fetch(api() + "/lecturers", { headers: authHeaders() })).json();
+    document.querySelector("#lecContractTable tbody").innerHTML = rows.map(l => `
+      <tr><td>${l.lecturer_code}</td><td>${l.full_name}</td><td>${l.lecturer_type}</td>
+      <td>${l.contract_approved ? '<span class="badge badge-ok">Đã duyệt</span>' : '<span class="badge badge-warn">Chưa duyệt</span>'}</td>
+      <td>${l.max_hours}</td>
+      <td><button class="ok" onclick="setContract(${l.id}, '${l.lecturer_type}', true)">Duyệt HĐ</button> <button class="sec" onclick="setContract(${l.id}, 'THINH_GIANG', false)">Đặt TG chưa duyệt</button></td></tr>`).join("");
+  }
+
+  async function setContract(id, lecturer_type, contract_approved) {
+    await fetch(api() + `/lecturers/${id}/contract`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ lecturer_type, contract_approved }) });
+    loadContracts(); loadAssignments(); loadSummary();
+  }
+
+  async function createUser() {
+    const res = await fetch(api() + "/users", { method: "POST", headers: authHeaders(), body: JSON.stringify({ username: $("uUsername").value, full_name: $("uFullName").value, role: $("uRole").value, lecturer_type: $("uType").value, contract_approved: $("uType").value !== "THINH_GIANG", max_hours: Number($("uMaxH").value) }) });
+    alert(res.ok ? "Đã cấp tài khoản." : (await res.json()).detail);
+    loadContracts();
+  }
+
+  async function downloadICS() {
+    const res = await fetch(api() + "/calendar/ics", { headers: authHeaders() });
+    if (!res.ok) { alert((await res.json()).detail); return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await res.blob()); a.download = "lich_giang_day_nhom1.ics"; a.click();
+  }
+
+  async function downloadExcel() {
+    const res = await fetch(api() + "/reports/excel", { headers: authHeaders() });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await res.blob()); a.download = "bao_cao_khoi_luong_nhom1.xlsx"; a.click();
+  }
+
+  async function runReminders() {
+    const d = await (await fetch(api() + "/notifications/reminders/run?days_window=5", { method: "POST", headers: authHeaders() })).json();
+    $("sysMsg").textContent = `Đã xử lý ${d.count} nhắc hạn.`;
+  }
+
+  async function backupDB() {
+    const d = await (await fetch(api() + "/system/backup", { method: "POST", headers: authHeaders() })).json();
+    $("sysMsg").textContent = `Đã sao lưu backups/${d.backup_file}`;
+  }
+
+  async function loadAuditLogs() {
+    const rows = await (await fetch(api() + "/audit-logs", { headers: authHeaders() })).json();
+    document.querySelector("#auditTable tbody").innerHTML = rows.map(r => `<tr><td>${r.id}</td><td>${r.user_id || ""}</td><td>${r.action}</td><td>${r.entity_type}</td><td>${r.detail}</td><td>${r.created_at}</td></tr>`).join("");
+  }
+
+  async function runSuggest() {
+    const body = { course_id: Number($("sCourse").value), class_code: $("sClass").value, hours: Number($("sHours").value), preferred_day: $("sDay").value ? Number($("sDay").value) : null };
+    const d = await (await fetch(api() + "/assignments/suggest", { method: "POST", headers: authHeaders(), body: JSON.stringify(body) })).json();
+    document.querySelector("#suggestTable tbody").innerHTML = (d.candidates || []).map(c => `
+      <tr><td><b>${c.score}</b></td><td>${c.lecturer_name}</td><td>${c.academic_rank} / ${c.position_role}</td>
+      <td>${c.total_hours} / ${c.effective_quota}h (dư ${c.quota_remaining}h)</td>
+      <td>Thứ ${c.suggested_day} — ${c.suggested_room}</td><td class="small">${c.reasons.join(", ")}</td></tr>`).join("");
+  }
+
+  async function loadRebalance() {
+    const d = await (await fetch(api() + "/rebalance/suggestions", { headers: authHeaders() })).json();
+    $("rebalanceBox").innerHTML = d.suggestions.length
+      ? "<b>Đề xuất cân bằng tải:</b> " + d.suggestions.map(x => x.suggestion).join(" | ")
+      : `Trạng thái cân bằng tốt (vượt tải: ${d.overloaded_count}, còn dư tải: ${d.underloaded_count}).`;
+  }
+
+  async function loadNormRules() {
+    const rows = await (await fetch(api() + "/norm-rules", { headers: authHeaders() })).json();
+    document.querySelector("#normTable tbody").innerHTML = rows.map(r => `
+      <tr><td><span class="badge">${r.category}</span></td><td><code>${r.code}</code></td><td>${r.name}</td>
+      <td><input id="nv_${r.id}" type="number" step="0.05" value="${r.value}" style="width:85px" /></td>
+      <td>${r.unit}</td><td>${r.note || ""}</td>
+      <td><button class="ok" onclick="saveNorm(${r.id})">Lưu</button></td></tr>`).join("");
+  }
+
+  async function saveNorm(id) {
+    await fetch(api() + `/norm-rules/${id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ value: Number($("nv_"+id).value) }) });
+    alert("Đã cập nhật định mức!");
+    await loadDropdowns(); renderLecturerBars();
+  }
+
+
+  let UPD_DATA = { feed: [], recent_assignments: [], recent_tasks: [] };
+
+  function showCatalogSub(id, btn) {
+    document.querySelectorAll(".cat-pane").forEach(e => e.classList.add("hidden"));
+    $(id).classList.remove("hidden");
+    document.querySelectorAll(".sub-tab").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  async function loadCatCourses() {
+    const rows = await (await fetch(api() + "/courses", { headers: authHeaders() })).json();
+    document.querySelector("#catCourseTable tbody").innerHTML = rows.map(c => `
+      <tr>
+        <td>${c.id}</td>
+        <td><input id="kcc_${c.id}" value="${c.code}" style="width:100px" /></td>
+        <td><input id="kcn_${c.id}" value="${c.name}" style="width:220px" /></td>
+        <td><input id="kcr_${c.id}" type="number" value="${c.credits}" style="width:65px" /></td>
+        <td><input id="kch_${c.id}" type="number" value="${c.standard_hours}" style="width:75px" /></td>
+        <td><button class="ok" onclick="catSaveCourse(${c.id})">Lưu</button> <button class="bad" onclick="catDelCourse(${c.id})">Xóa</button></td>
+      </tr>`).join("");
+  }
+
+  async function catCreateCourse() {
+    const res = await fetch(api() + "/courses", { method: "POST", headers: authHeaders(), body: JSON.stringify({ code: $("catCCode").value, name: $("catCName").value, credits: Number($("catCCredits").value), standard_hours: Number($("catCHours").value) }) });
+    const d = await res.json();
+    $("catCMsg").textContent = res.ok ? `Đã thêm ${d.code}` : d.detail;
+    if (res.ok) { $("catCCode").value = ""; $("catCName").value = ""; loadCatCourses(); loadDropdowns(); }
+  }
+
+  async function catSaveCourse(id) {
+    const res = await fetch(api() + `/courses/${id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ code: $("kcc_"+id).value, name: $("kcn_"+id).value, credits: Number($("kcr_"+id).value), standard_hours: Number($("kch_"+id).value) }) });
+    $("catCMsg").textContent = res.ok ? `Đã cập nhật HP #${id}` : (await res.json()).detail;
+    loadCatCourses(); loadDropdowns();
+  }
+
+  async function catDelCourse(id) {
+    if (!confirm("Xóa học phần này?")) return;
+    const res = await fetch(api() + `/courses/${id}`, { method: "DELETE", headers: authHeaders() });
+    $("catCMsg").textContent = res.ok ? `Đã xóa HP #${id}` : (await res.json()).detail;
+    loadCatCourses(); loadDropdowns();
+  }
+
+  async function loadCatRooms() {
+    const rows = await (await fetch(api() + "/rooms", { headers: authHeaders() })).json();
+    document.querySelector("#catRoomTable tbody").innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.id}</td>
+        <td><input id="krc_${r.id}" value="${r.code}" style="width:100px" /></td>
+        <td><input id="krn_${r.id}" value="${r.name}" style="width:200px" /></td>
+        <td><input id="krp_${r.id}" type="number" value="${r.capacity}" style="width:70px" /></td>
+        <td><select id="krt_${r.id}">
+          <option value="LY_THUYET" ${r.room_type==="LY_THUYET"?"selected":""}>LY_THUYET</option>
+          <option value="LAB" ${r.room_type==="LAB"?"selected":""}>LAB</option>
+          <option value="HOI_TRUONG" ${r.room_type==="HOI_TRUONG"?"selected":""}>HOI_TRUONG</option>
+        </select></td>
+        <td><select id="kra_${r.id}"><option value="true" ${r.is_active?"selected":""}>Mở</option><option value="false" ${!r.is_active?"selected":""}>Bảo trì</option></select></td>
+        <td><button class="ok" onclick="catSaveRoom(${r.id})">Lưu</button> <button class="bad" onclick="catDelRoom(${r.id})">Xóa</button></td>
+      </tr>`).join("");
+  }
+
+  async function catCreateRoom() {
+    const res = await fetch(api() + "/rooms", { method: "POST", headers: authHeaders(), body: JSON.stringify({ code: $("catRCode").value, name: $("catRName").value, capacity: Number($("catRCap").value), room_type: $("catRType").value }) });
+    const d = await res.json();
+    $("catRMsg").textContent = res.ok ? `Đã thêm phòng ${d.code}` : d.detail;
+    if (res.ok) { $("catRCode").value = ""; $("catRName").value = ""; loadCatRooms(); }
+  }
+
+  async function catSaveRoom(id) {
+    const res = await fetch(api() + `/rooms/${id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ code: $("krc_"+id).value, name: $("krn_"+id).value, capacity: Number($("krp_"+id).value), room_type: $("krt_"+id).value, is_active: $("kra_"+id).value === "true" }) });
+    $("catRMsg").textContent = res.ok ? `Đã cập nhật phòng #${id}` : (await res.json()).detail;
+    loadCatRooms();
+  }
+
+  async function catDelRoom(id) {
+    if (!confirm("Xóa phòng học này?")) return;
+    const res = await fetch(api() + `/rooms/${id}`, { method: "DELETE", headers: authHeaders() });
+    $("catRMsg").textContent = res.ok ? `Đã xóa phòng #${id}` : (await res.json()).detail;
+    loadCatRooms();
+  }
+
+  async function loadCatUsers() {
+    if (USER?.role !== "PHONG_DAO_TAO") return;
+    const rows = await (await fetch(api() + "/users", { headers: authHeaders() })).json();
+    document.querySelector("#catUserTable tbody").innerHTML = rows.map(u => `
+      <tr>
+        <td>${u.id}</td><td><code>${u.username}</code></td>
+        <td><input id="kun_${u.id}" value="${u.full_name}" style="width:170px" /></td>
+        <td><select id="kur_${u.id}">
+          <option value="GIANG_VIEN" ${u.role==="GIANG_VIEN"?"selected":""}>GIANG_VIEN</option>
+          <option value="TRUONG_KHOA" ${u.role==="TRUONG_KHOA"?"selected":""}>TRUONG_KHOA</option>
+          <option value="PHONG_DAO_TAO" ${u.role==="PHONG_DAO_TAO"?"selected":""}>PHONG_DAO_TAO</option>
+        </select></td>
+        <td><input id="kue_${u.id}" value="${u.email || ""}" style="width:170px" /></td>
+        <td><select id="kua_${u.id}"><option value="true" ${u.is_active?"selected":""}>Hoạt động</option><option value="false" ${!u.is_active?"selected":""}>Khóa</option></select></td>
+        <td><button class="ok" onclick="catSaveUser(${u.id})">Lưu</button> <button class="bad" onclick="catDelUser(${u.id})">Xóa</button></td>
+      </tr>`).join("");
+  }
+
+  async function catCreateUser() {
+    const res = await fetch(api() + "/users", { method: "POST", headers: authHeaders(), body: JSON.stringify({ username: $("catUUser").value, full_name: $("catUName").value, role: $("catURole").value, email: $("catUEmail").value, default_password: $("catUPwd").value }) });
+    const d = await res.json();
+    $("catUMsg").textContent = res.ok ? `Đã cấp ${d.username}` : d.detail;
+    if (res.ok) loadCatUsers();
+  }
+
+  async function catSaveUser(id) {
+    const res = await fetch(api() + `/users/${id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ full_name: $("kun_"+id).value, role: $("kur_"+id).value, email: $("kue_"+id).value, is_active: $("kua_"+id).value === "true" }) });
+    $("catUMsg").textContent = res.ok ? `Đã cập nhật User #${id}` : (await res.json()).detail;
+    loadCatUsers();
+  }
+
+  async function catDelUser(id) {
+    if (!confirm("Xóa (hoặc khóa) tài khoản này?")) return;
+    const res = await fetch(api() + `/users/${id}`, { method: "DELETE", headers: authHeaders() });
+    const d = await res.json();
+    $("catUMsg").textContent = res.ok ? (d.message || `Đã xóa User #${id}`) : d.detail;
+    loadCatUsers();
+  }
+
+  async function loadUpdatesFeed() {
+    if (!TOKEN) return;
+    const res = await fetch(api() + "/updates/feed?limit=80", { headers: { Authorization: "Bearer " + TOKEN } });
+    if (!res.ok) return;
+    UPD_DATA = await res.json();
+    renderUpdatesFeed();
+    $("updLastSync").textContent = "Đồng bộ lúc: " + new Date().toLocaleTimeString("vi-VN");
+  }
+
+  function renderUpdatesFeed() {
+    const type = $("updFilterType")?.value || "ALL";
+    const kw = ($("updKeyword")?.value || "").trim().toLowerCase();
+    const rows = (UPD_DATA.feed || []).filter(r => {
+      if (type !== "ALL" && r.entity_type !== type) return false;
+      if (!kw) return true;
+      return `${r.actor} ${r.action} ${r.entity_type} ${r.detail}`.toLowerCase().includes(kw);
+    });
+    $("updFeedList").innerHTML = rows.length ? rows.map(r => `
+      <div class="stat" style="margin-bottom:8px;">
+        <span class="badge">${r.action}</span> <b>${r.actor}</b> — <code>${r.entity_type}#${r.entity_id}</code>
+        <div class="small" style="margin-top:3px;">${r.detail}</div>
+        <div class="small">${r.created_at}</div>
+      </div>`).join("") : '<div class="small">Chưa có bản ghi phù hợp.</div>';
+
+    $("updAssignList").innerHTML = (UPD_DATA.recent_assignments || []).map(a => `
+      <div class="small" style="padding:6px 0;border-bottom:1px solid #e2e8f0;">
+        <b>${a.course_name}</b> (${a.class_code}) — ${a.lecturer_name} • Thứ ${a.day_of_week} T${a.start_period}-${a.end_period} • ${a.room} • ${a.status}
+      </div>`).join("") || '<div class="small">Chưa có phân công.</div>';
+
+    $("updTaskList").innerHTML = (UPD_DATA.recent_tasks || []).map(t => `
+      <div class="small" style="padding:6px 0;border-bottom:1px solid #e2e8f0;">
+        <b>${t.title}</b> — ${t.lecturer_name} • ${t.category} • ${t.status}
+      </div>`).join("") || '<div class="small">Chưa có nhiệm vụ.</div>';
+  }
+
+  setInterval(() => {
+    if ($("updAutoPoll")?.checked && TOKEN && !$("tab-updates")?.classList.contains("hidden")) {
+      loadUpdatesFeed();
+    }
+  }, 5000);
+
+
+  function populateTimetableLecturerFilter() {
+    const sel = $("ttLecturerFilter");
+    if (!sel) return;
+    if (USER?.role === "GIANG_VIEN") {
+      sel.innerHTML = `<option value="MINE">Lịch cá nhân (${USER.full_name})</option>`;
+      sel.value = "MINE";
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      const opts = (LECTURERS || []).map(l => `<option value="${l.id}">${l.lecturer_code} - ${l.full_name}</option>`).join("");
+      sel.innerHTML = `<option value="ALL">Tất cả giảng viên (toàn khoa)</option>` + opts;
+    }
+  }
+
+  function renderTimetableGrid() {
+    populateTimetableLecturerFilter();
+    const sem = $("ttSemester")?.value || "ALL";
+    const lecFilter = $("ttLecturerFilter")?.value || "ALL";
+    const roomKw = ($("ttRoomFilter")?.value || "").trim().toLowerCase();
+    const classKw = ($("ttClassFilter")?.value || "").trim().toLowerCase();
+
+    const rows = (ASSIGNMENTS || []).filter(a => {
+      if (sem !== "ALL" && a.semester !== sem) return false;
+      if (USER?.role !== "GIANG_VIEN" && lecFilter !== "ALL" && String(a.lecturer_id) !== String(lecFilter)) return false;
+      if (roomKw && !(a.room || "").toLowerCase().includes(roomKw)) return false;
+      if (classKw && !(a.class_code || "").toLowerCase().includes(classKw)) return false;
+      return true;
+    });
+
+    const isPersonal = USER?.role === "GIANG_VIEN" || (lecFilter !== "ALL" && lecFilter !== "MINE");
+    if ($("ttHeading")) {
+      $("ttHeading").textContent = isPersonal
+        ? "Lịch dạy Cá nhân theo Ngày & Tiết/Buổi"
+        : "Lịch dạy Tổng quan Toàn khoa theo Ngày & Tiết/Buổi";
+    }
+    if ($("ttScopeInfo")) {
+      $("ttScopeInfo").textContent = `Hiển thị ${rows.length} ca giảng dạy (${isPersonal ? "chế độ cá nhân" : "chế độ toàn khoa"}).`;
+    }
+
+    const sessions = [
+      { key: "MORNING", label: "Sáng (T1–T5)", match: a => a.start_period <= 5 },
+      { key: "AFTERNOON", label: "Chiều (T6–T10)", match: a => a.start_period >= 6 },
+    ];
+    const days = [2, 3, 4, 5, 6, 7];
+
+    const tbody = document.querySelector("#timetableGrid tbody");
+    if (!tbody) return;
+    tbody.innerHTML = sessions.map(s => {
+      const cells = days.map(d => {
+        const items = rows.filter(a => Number(a.day_of_week) === d && s.match(a));
+        if (!items.length) return `<td><span class="small">—</span></td>`;
+        const cards = items.map(a => {
+          const warnCls = (a.lecturer_type === "THINH_GIANG" && !a.contract_approved) ? "warn-slot" : "";
+          return `<div class="tt-slot ${warnCls}">
+            <b>${a.class_code} • ${a.course_name}</b>
+            <span>GV: ${a.lecturer_name}</span>
+            <span>Tiết ${a.start_period}-${a.end_period} • Phòng ${a.room} (${a.hours}h)</span>
+          </div>`;
+        }).join("");
+        return `<td>${cards}</td>`;
+      }).join("");
+      return `<tr><td class="tt-session">${s.label}</td>${cells}</tr>`;
+    }).join("");
+  }
+
+</script>
+</body>
+</html>
